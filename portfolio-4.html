@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CHAO'S Portfolio | Realistic Lighting</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background: #ffffff;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            padding: 52px 0 0 0;
+            flex-shrink: 0;
+            z-index: 100;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 18pt;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #1a1a1a;
+            margin-bottom: 18pt;
+            line-height: 1;
+        }
+
+        .logo .quote {
+            color: white;
+            -webkit-text-stroke: 0.5px #1a1a1a;
+        }
+
+        .nav {
+            display: flex;
+            flex-direction: column;
+            gap: 12pt;
+            align-items: center;
+        }
+
+        .nav a {
+            font-size: 10pt;
+            line-height: 2pt;
+            color: #666666;
+            text-decoration: none;
+            letter-spacing: 0.5px;
+            transition: color 0.3s;
+        }
+
+        .nav a:hover { color: #1a1a1a; }
+
+        .wheel-stage {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+            background: #ffffff;
+        }
+
+        /* 核心写实阴影 - 椭圆形，高度16pt，边缘模糊 */
+        #front-shadow {
+            position: absolute;
+            background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.06) 50%, transparent 80%);
+            pointer-events: none;
+            z-index: 1;
+            height: 16pt;
+            border-radius: 50%;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateX(-50%);
+            left: 50%;
+            filter: blur(6px);
+        }
+
+        .drum-scene {
+            position: relative;
+            width: 400px;
+            height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        .card-wrapper {
+            cursor: pointer;
+            position: absolute;
+            top: calc(50% - 40pt);
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 1px rgba(255,255,255,0.1);
+        }
+
+        .card-wrapper.is-front { pointer-events: auto; }
+        .card-wrapper:not(.is-front) { pointer-events: none; }
+
+        .card-face {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%; 
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* 增加点光源照射感 */
+        .card-face::after {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle at center, rgba(255,255,255,0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .card-front { 
+            background: #1a1a1a; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-label {
+            font-size: 10pt;
+            font-weight: 600;
+            letter-spacing: 2px;
+            color: rgba(255,255,255,0.95);
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            opacity: 0;
+        }
+
+        .card-wrapper:hover .card-label {
+            opacity: 1;
+        }
+
+        /* 基础形状样式 - 所有卡片初始状态 (150%放大) */
+        .card-wrapper {
+            width: 240px; 
+            height: 240px;
+        }
+
+        .card-wrapper .card {
+            width: 100%; 
+            height: 100%;
+        }
+
+        /* 形状过渡效果 - 通过添加/移除类来实现 */
+        
+        /* 正方形 */
+        .card-wrapper.shape-square .card,
+        .card-wrapper.shape-square .card-face {
+            border-radius: 0;
+            clip-path: none;
+        }
+        .card-wrapper.shape-square .card-back { 
+            background: #c4d79b; 
+            align-items: flex-end; 
+            justify-content: flex-end; 
+            padding: 12px; 
+        }
+
+        /* 圆形 */
+        .card-wrapper.shape-circle .card,
+        .card-wrapper.shape-circle .card-face {
+            border-radius: 50%;
+            clip-path: none;
+        }
+        .card-wrapper.shape-circle .card-back { 
+            background: #a8d5ba; 
+            align-items: center; 
+            justify-content: center; 
+        }
+
+        /* 房子形 */
+        .card-wrapper.shape-house .card,
+        .card-wrapper.shape-house .card-face {
+            border-radius: 0;
+            clip-path: polygon(50% 0%, 100% 40%, 100% 100%, 0% 100%, 0% 40%);
+        }
+        .card-wrapper.shape-house .card-back { 
+            background: #7a8b6e; 
+            flex-direction: column; 
+            justify-content: flex-end; 
+            align-items: center; 
+            padding-bottom: 8px; 
+        }
+
+        /* 高矩形 (150%放大) */
+        .card-wrapper.shape-tall {
+            width: 150px; 
+            height: 300px;
+        }
+        .card-wrapper.shape-tall .card,
+        .card-wrapper.shape-tall .card-face {
+            border-radius: 0;
+            clip-path: none;
+        }
+        .card-wrapper.shape-tall .card-back { 
+            background: #5a9a6e; 
+            align-items: center; 
+            justify-content: center; 
+        }
+
+        /* 宽矩形 (150%放大) */
+        .card-wrapper.shape-wide {
+            width: 360px; 
+            height: 180px;
+        }
+        .card-wrapper.shape-wide .card,
+        .card-wrapper.shape-wide .card-face {
+            border-radius: 0;
+            clip-path: none;
+        }
+        .card-wrapper.shape-wide .card-back { 
+            background: #a8d8ea; 
+            align-items: flex-start; 
+            justify-content: flex-start; 
+            padding: 12px; 
+        }
+
+        /* 过渡动画类 */
+        .morphing .card {
+            animation: morphPulse 0.4s ease;
+        }
+
+        @keyframes morphPulse {
+            0% { transform: scale(1) rotateY(0deg); }
+            50% { transform: scale(0.85) rotateY(90deg); }
+            100% { transform: scale(1) rotateY(0deg); }
+        }
+
+        .scroll-hint {
+            position: fixed;
+            bottom: 22px;
+            right: 36px;
+            font-size: 11px;
+            letter-spacing: 3px;
+            color: #bbb;
+            animation: hintAnim 4s ease 1s forwards;
+            opacity: 0;
+        }
+        @keyframes hintAnim {
+            0% { opacity:0; } 15% { opacity:1; } 80% { opacity:1; } 100%{ opacity:0; }
+        }
+
+        /* 底部形状指示器 (150%放大) */
+        .dots-indicator {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 24px;
+            z-index: 100;
+            align-items: flex-end;
+            height: 36px;
+        }
+
+        .dot {
+            background: rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .dot.active {
+            background: rgba(0, 0, 0, 0.6);
+            transform: scale(1.1);
+        }
+
+        .dot:hover {
+            background: rgba(0, 0, 0, 0.4);
+        }
+
+        /* 正方形指示器 */
+        .dot[data-index="0"] {
+            width: 24px;
+            height: 24px;
+            border-radius: 0;
+        }
+
+        /* 圆形指示器 */
+        .dot[data-index="1"] {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+        }
+
+        /* 房子形指示器 */
+        .dot[data-index="2"] {
+            width: 24px;
+            height: 24px;
+            border-radius: 0;
+            clip-path: polygon(50% 0%, 100% 40%, 100% 100%, 0% 100%, 0% 40%);
+        }
+
+        /* 高矩形指示器 */
+        .dot[data-index="3"] {
+            width: 15px;
+            height: 30px;
+            border-radius: 0;
+        }
+
+        /* 宽矩形指示器 */
+        .dot[data-index="4"] {
+            width: 36px;
+            height: 18px;
+            border-radius: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <h1 class="logo">CHAO<span class="quote">'</span>S</h1>
+        <nav class="nav">
+            <a href="#about">About</a>
+            <a href="#projects">Projects</a>
+            <a href="#contact">Contact</a>
+        </nav>
+    </header>
+
+    <div class="wheel-stage" id="stage">
+        <div id="front-shadow"></div>
+        
+        <div class="drum-scene" id="drumScene">
+            <!-- 单一卡片容器，通过改变类名来切换形状 -->
+            <div class="card-wrapper shape-square is-front" id="mainCard" data-index="0">
+                <div class="card">
+                    <div class="card-face card-front">
+                        <span class="card-label" id="cardLabel"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="scroll-hint">SCROLL ↕</div>
+
+    <div class="dots-indicator" id="dotsIndicator">
+        <span class="dot active" data-index="0"></span>
+        <span class="dot" data-index="1"></span>
+        <span class="dot" data-index="2"></span>
+        <span class="dot" data-index="3"></span>
+        <span class="dot" data-index="4"></span>
+    </div>
+
+<script>
+    const stage = document.getElementById('stage');
+    const mainCard = document.getElementById('mainCard');
+    const cardLabel = document.getElementById('cardLabel');
+    const shadow = document.getElementById('front-shadow');
+
+    // 形状配置
+    const shapes = [
+        { name: 'shape-square', label: 'DRAWING' },
+        { name: 'shape-circle', label: 'PHOTOGRAPHY' },
+        { name: 'shape-house', label: 'ARCHITECTURE' },
+        { name: 'shape-tall', label: 'APP' },
+        { name: 'shape-wide', label: 'WEBSITE' }
+    ];
+
+    let currentIndex = 0;
+    let isAnimating = false;
+
+    // 形状名称映射（用于阴影）
+    const shapeNames = ['shape-square', 'shape-circle', 'shape-house', 'shape-tall', 'shape-wide'];
+
+    function updateShadow() {
+        const innerCard = mainCard.querySelector('.card');
+        const geomW = mainCard.offsetWidth;
+        const geomH = mainCard.offsetHeight;
+        
+        const stageRect = stage.getBoundingClientRect();
+        const cardRect = mainCard.getBoundingClientRect();
+
+        // 计算阴影位置（相对于舞台中心）
+        const cardCenterX = cardRect.left + geomW / 2 - stageRect.left;
+        const shadowTop = cardRect.bottom - stageRect.top + 20;
+
+        // 阴影宽度与卡片几何图形宽度一致
+        const finalShadowW = geomW;
+        
+        shadow.style.width = finalShadowW + 'px';
+        shadow.style.left = cardCenterX + 'px';
+        shadow.style.top = shadowTop + 'px';
+        shadow.style.opacity = '1';
+
+        // 所有阴影统一为椭圆形，宽度与卡片一致
+        shadow.style.borderRadius = '50%';
+        shadow.style.clipPath = 'none';
+    }
+
+    // 使用 ResizeObserver 监听卡片尺寸变化
+    const resizeObserver = new ResizeObserver(() => {
+        updateShadow();
+    });
+    resizeObserver.observe(mainCard);
+
+    function morphToShape(newIndex) {
+        if (isAnimating || newIndex === currentIndex) return;
+        isAnimating = true;
+
+        const oldShape = shapes[currentIndex].name;
+        const newShape = shapes[newIndex].name;
+
+        // 添加变形动画类
+        mainCard.classList.add('morphing');
+
+        // 第一阶段：缩小并淡出
+        setTimeout(() => {
+            // 移除旧形状类，添加新形状类
+            mainCard.classList.remove(oldShape);
+            mainCard.classList.add(newShape);
+            
+            // 更新标签（但不显示，仅准备内容）
+            cardLabel.textContent = shapes[newIndex].label;
+            
+            // 更新当前索引
+            currentIndex = newIndex;
+            
+            // 更新圆点指示器
+            updateDots();
+            
+            // 延迟更新阴影，等待DOM渲染完成
+            requestAnimationFrame(() => {
+                updateShadow();
+            });
+        }, 200);
+
+        // 动画完成后移除动画类
+        setTimeout(() => {
+            mainCard.classList.remove('morphing');
+            isAnimating = false;
+        }, 800);
+    }
+
+    function updateDots() {
+        const dots = document.querySelectorAll('.dot');
+        dots.forEach((dot, i) => {
+            dot.classList.toggle('active', i === currentIndex);
+        });
+    }
+
+    // 滚轮事件处理
+    let lastWheelTime = 0;
+    const WHEEL_COOLDOWN = 800;
+
+    stage.addEventListener('wheel', e => {
+        e.preventDefault();
+        const now = Date.now();
+        if (now - lastWheelTime < WHEEL_COOLDOWN) return;
+        lastWheelTime = now;
+
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        const direction = delta > 0 ? 1 : -1;
+
+        let newIndex = currentIndex + direction;
+        if (newIndex < 0) newIndex = shapes.length - 1;
+        if (newIndex >= shapes.length) newIndex = 0;
+
+        morphToShape(newIndex);
+    }, { passive: false });
+
+    // 触摸支持
+    let lastTouchY = 0;
+    let touchStartTime = 0;
+    
+    stage.addEventListener('touchstart', e => { 
+        lastTouchY = e.touches[0].clientY; 
+        touchStartTime = Date.now();
+    }, { passive: true });
+    
+    stage.addEventListener('touchend', e => {
+        const touchEndTime = Date.now();
+        if (touchEndTime - touchStartTime < 800) return; // 防止快速滑动
+        
+        const touchEndY = e.changedTouches[0].clientY;
+        const dy = lastTouchY - touchEndY;
+        
+        if (Math.abs(dy) > 50) {
+            const direction = dy > 0 ? 1 : -1;
+            let newIndex = currentIndex + direction;
+            if (newIndex < 0) newIndex = shapes.length - 1;
+            if (newIndex >= shapes.length) newIndex = 0;
+            morphToShape(newIndex);
+        }
+    }, { passive: true });
+
+    // 圆点点击支持
+    document.querySelectorAll('.dot').forEach((dot, i) => {
+        dot.addEventListener('click', () => {
+            morphToShape(i);
+        });
+    });
+
+    // 初始化
+    updateShadow();
+    updateDots();
+
+    // 窗口大小改变时更新阴影
+    window.addEventListener('resize', updateShadow);
+</script>
+</body>
+</html>
