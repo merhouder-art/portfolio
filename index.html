@@ -521,9 +521,34 @@
         });
     });
 
+    // 自动播放功能
+    let autoPlayInterval = null;
+    const AUTO_PLAY_DELAY = 3500; // 3.5秒
+
+    function startAutoPlay() {
+        if (autoPlayInterval) return;
+        autoPlayInterval = setInterval(() => {
+            let nextIndex = currentIndex + 1;
+            if (nextIndex >= shapes.length) nextIndex = 0;
+            morphToShape(nextIndex);
+        }, AUTO_PLAY_DELAY);
+    }
+
+    function stopAutoPlay() {
+        if (autoPlayInterval) {
+            clearInterval(autoPlayInterval);
+            autoPlayInterval = null;
+        }
+    }
+
+    // 鼠标悬停时停止自动播放，离开时恢复
+    stage.addEventListener('mouseenter', stopAutoPlay);
+    stage.addEventListener('mouseleave', startAutoPlay);
+
     // 初始化
     updateShadow();
     updateDots();
+    startAutoPlay();
 
     // 窗口大小改变时更新阴影
     window.addEventListener('resize', updateShadow);
